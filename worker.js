@@ -27,6 +27,8 @@ const num = (n) => typeof n === 'number' && Number.isFinite(n);
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    if (new URL(req.url).pathname === '/api/ping')
+  return json({ ok: true, tokenSet: !!env.API_TOKEN, tokenLength: env.API_TOKEN ? env.API_TOKEN.length : 0, hasDB: !!env.DB });
     // Diagnostic: open in a browser to check setup. Reveals only whether the secret exists and its length.
     if (new URL(req.url).pathname === '/api/ping')
       return json({ ok: true, tokenSet: !!env.API_TOKEN, tokenLength: env.API_TOKEN ? env.API_TOKEN.length : 0, hasDB: !!env.DB });
