@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AHT Tracker</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mut:#667085;--bd:#e3e6eb;--ac:#2563eb;--ok:#16a34a;--bad:#dc2626;--chat:#7c3aed;--mail:#2563eb;--btx:#fff;--run:#eef6ff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1218;--card:#181c25;--tx:#eef1f6;--mut:#98a2b3;--bd:#2a303c;--ac:#6ea0ff;--ok:#4ade80;--bad:#f87171;--chat:#a78bfa;--mail:#6ea0ff;--btx:#0f1218;--run:#1a2333}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1218;--card:#181c25;--tx:#eef1f6;--mut:#98a2b3;--bd:#2a303c;--ac:#6ea0ff;--ok:#4ade80;--bad:#f87171;--chat:#a78bfa;--mail:#6ea0ff;--btx:#0f1218;--run:#1a2333}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 12px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:20px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--mut)}
+button{font:inherit;border:0;border-radius:10px;padding:10px 12px;font-weight:600;color:var(--btx);cursor:pointer}
+button:disabled{opacity:.45}
+.bc{background:var(--chat)}.be{background:var(--mail)}.bd{background:var(--ok)}
+.bg{background:transparent;color:var(--mut);border:1px solid var(--bd)}
+.small{font-size:12px;color:var(--mut)}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;color:var(--btx);border:0}
+.tc{background:var(--chat)}.te{background:var(--mail)}
+.slot{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card);margin-bottom:8px}
+.slot.on{background:var(--run);border-color:var(--ac)}
+.slot .n{width:22px;color:var(--mut);font-size:13px}
+.slot .tm{flex:1;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.slot .tm.idle{color:var(--mut);font-weight:400;font-size:14px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.add{display:flex;gap:8px}
+.list{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.list td,.list th{padding:7px 4px;border-bottom:1px solid var(--bd);text-align:left}
+.list th{font-size:11px;color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+.bar{height:6px;background:var(--ac);border-radius:3px;min-width:2px}
+.x{background:none;color:var(--bad);padding:4px 8px;font-weight:400}
+input[type=text],input[type=password],input[type=url]{width:100%;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);margin:4px 0 10px}
+label{font-size:13px;color:var(--mut)}
+#msg{background:var(--card);border:1px solid var(--bad);color:var(--bad);border-radius:12px;padding:10px;margin-bottom:12px;display:none;font-size:14px}
+#setup{display:none}
+a.lnk{color:var(--ac);cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>⏱️ AHT Tracker</h1>
+<div id="msg"></div>
+
+<div class="card" id="setup">
+  <b>Connect to your Worker</b>
+  <p class="small">Enter your Cloudflare Worker URL and the API token you set as the <code>API_TOKEN</code> secret. They’re stored only in this browser.</p>
+  <label>Worker URL</label>
+  <input type="url" id="su" placeholder="https://aht-tracker.yourname.workers.dev" autocapitalize="off" autocomplete="off">
+  <label>API token</label>
+  <input type="password" id="st" autocapitalize="off" autocomplete="off">
+  <button class="bd" id="ss" style="width:100%">Save and connect</button>
+</div>
+
+<div id="app" style="display:none">
+<div class="top">
+  <div><b id="cnt"></b><div class="small" id="cnt2"></div></div>
+  <div class="add"><button class="bc" id="ac1">+ Chat</button><button class="be" id="ae1">+ Email</button></div>
+</div>
+<div id="slots"></div>
+<p class="small">Tap a slot’s chat/email tag to switch it while it’s idle. Remove idle slots with ✕. Each slot keeps its own timer, so you can run all of them at once.</p>
+
+<h2>Average handling time</h2>
+<div class="grid">
+  <div class="stat"><b id="a1">–</b><span>Today</span></div>
+  <div class="stat"><b id="a7">–</b><span>Last 7 days</span></div>
+  <div class="stat"><b id="a30">–</b><span>Last 30 days</span></div>
+  <div class="stat"><b id="ac">–</b><span>Chat (30d)</span></div>
+  <div class="stat"><b id="ae">–</b><span>Email (30d)</span></div>
+  <div class="stat"><b id="n1">0</b><span>Handled today</span></div>
+</div>
+
+<h2>Today’s interactions</h2>
+<div class="card scroll"><table class="list" id="today"></table></div>
+
+<h2>Daily history (30 days)</h2>
+<div class="card scroll"><table class="list" id="hist"></table></div>
+<p class="small">Data older than 30 days is deleted automatically. <a class="lnk" id="cfg">Change connection</a></p>
+</div>
+</div>
+
+<script>
+// Optional: hard-code your Worker URL here so you only have to enter the token.
+const DEFAULT_API = "";
+
+let cfg={url:DEFAULT_API,token:''},slots=null,act={},rows=[],ready=false;
+try{cfg.url=localStorage.getItem('aht_url')||DEFAULT_API;cfg.token=localStorage.getItem('aht_tok')||''}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmt=s=>{if(s==null)return '–';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+':'+pad(m)+':'+pad(s%60):m+':'+pad(s%60)};
+const avg=a=>a.length?a.reduce((x,y)=>x+y.secs,0)/a.length:null;
+const tp=t=>t==='chat'?'chat':'email';
+const msg=t=>{const m=$('msg');m.textContent=t;m.style.display=t?'block':'none'};
+const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const defaultSlots=()=>{const a=[];for(let i=0;i<10;i++)a.push({id:'d'+i,type:i<2?'chat':'email'});return a};
+
+async function api(path,method,body){
+  const r=await fetch(cfg.url.replace(/\/+$/,'')+path,{method:method||'GET',headers:{'Authorization':'Bearer '+cfg.token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){showSetup('Wrong token. Please re-enter it.');throw new Error('Unauthorized')}
+  if(!r.ok)throw new Error('Server error '+r.status);
+  return r.json();
+}
+function showSetup(m){$('setup').style.display='block';$('app').style.display='none';$('su').value=cfg.url;$('st').value='';msg(m||'')}
+let pending=0;
+function sync(p){pending++;p.finally(()=>{pending--}).catch(()=>{});p.catch(e=>{msg('Couldn’t reach the server: '+e.message+'. Reloading from the cloud…');load()})}
+
+async function load(){
+  if(!cfg.url||!cfg.token){showSetup();return}
+  try{
+    const s=await api('/api/state');
+    slots=Array.isArray(s.slots)?s.slots:null;
+    act={};s.active.forEach(a=>{act[a.slot]=a});
+    rows=s.interactions;
+    ready=true;msg('');
+    $('setup').style.display='none';$('app').style.display='block';
+    render();
+  }catch(e){if(e.message!=='Unauthorized')msg('Couldn’t reach the server: '+e.message)}
+}
+
+function allSlots(){
+  const base=(slots||defaultSlots()).slice(),ids=new Set(base.map(s=>s.id));
+  Object.keys(act).forEach(id=>{if(!ids.has(id))base.push({id,type:act[id].type})});
+  return base;
+}
+function render(){
+  if(!ready)return;
+  const list=allSlots(),today=dayKey(Date.now());
+  const nc=list.filter(s=>s.type==='chat').length,running=list.filter(s=>act[s.id]).length;
+  $('cnt').textContent=list.length+' slots · '+running+' running';
+  $('cnt2').textContent=nc+' chat · '+(list.length-nc)+' email';
+  $('slots').innerHTML=list.map((s,i)=>{
+    const a=act[s.id],t=a?a.type:s.type;
+    const tag='<button class="tag '+(t==='chat'?'tc':'te')+'" data-a="tog" data-id="'+esc(s.id)+'"'+(a?' disabled':'')+'>'+tp(t)+'</button>';
+    if(a)return '<div class="slot on"><span class="n">'+(i+1)+'</span>'+tag+'<span class="tm" data-start="'+a.start+'">'+fmt((Date.now()-a.start)/1000)+'</span><button class="bg" data-a="dis" data-id="'+esc(s.id)+'">Discard</button><button class="bd" data-a="done" data-id="'+esc(s.id)+'">Complete</button></div>';
+    return '<div class="slot"><span class="n">'+(i+1)+'</span>'+tag+'<span class="tm idle">Idle</span><button class="'+(t==='chat'?'bc':'be')+'" data-a="go" data-id="'+esc(s.id)+'">Start</button><button class="x" data-a="rm" data-id="'+esc(s.id)+'" aria-label="Remove slot">✕</button></div>';
+  }).join('');
+  const td=rows.filter(r=>r.day===today),wk=Date.now()-7*864e5;
+  $('a1').textContent=fmt(avg(td));
+  $('a7').textContent=fmt(avg(rows.filter(r=>r.start>=wk)));
+  $('a30').textContent=fmt(avg(rows));
+  $('ac').textContent=fmt(avg(rows.filter(r=>r.type==='chat')));
+  $('ae').textContent=fmt(avg(rows.filter(r=>r.type!=='chat')));
+  $('n1').textContent=td.length;
+  const ts=td.slice().sort((a,b)=>b.end-a.end);
+  $('today').innerHTML=ts.length?'<tr><th>Done</th><th>Type</th><th>Handled</th><th></th></tr>'+ts.map(r=>{
+    const d=new Date(r.end);
+    return '<tr><td>'+pad(d.getHours())+':'+pad(d.getMinutes())+'</td><td><span class="tag '+(r.type==='chat'?'tc':'te')+'">'+tp(r.type)+'</span></td><td>'+fmt(r.secs)+'</td><td><button class="x" data-a="del" data-id="'+esc(r.id)+'">Remove</button></td></tr>'}).join(''):'<tr><td class="small">Nothing completed yet today.</td></tr>';
+  const by={};rows.forEach(r=>{(by[r.day]=by[r.day]||[]).push(r)});
+  const days=Object.keys(by).sort().reverse(),mx=Math.max(1,...days.map(d=>avg(by[d])));
+  $('hist').innerHTML=days.length?'<tr><th>Day</th><th>#</th><th>Chat</th><th>Email</th><th>AHT</th><th style="width:28%"></th></tr>'+days.map(d=>{
+    const a=by[d],c=a.filter(r=>r.type==='chat'),e=a.filter(r=>r.type!=='chat'),v=avg(a);
+    return '<tr><td>'+esc(d.slice(5))+'</td><td>'+a.length+'</td><td>'+fmt(avg(c))+'</td><td>'+fmt(avg(e))+'</td><td><b>'+fmt(v)+'</b></td><td><div class="bar" style="width:'+Math.round(v/mx*100)+'%"></div></td></tr>'}).join(''):'<tr><td class="small">History will appear here.</td></tr>';
+}
+setInterval(()=>{document.querySelectorAll('.tm[data-start]').forEach(e=>{e.textContent=fmt((Date.now()-+e.dataset.start)/1000)})},1000);
+
+const cur=()=>(slots||defaultSlots()).map(s=>({id:s.id,type:s.type}));
+function saveSlots(next){slots=next;render();sync(api('/api/slots','PUT',{slots:next}))}
+
+$('ac1').onclick=()=>saveSlots(cur().concat({id:newId(),type:'chat'}));
+$('ae1').onclick=()=>saveSlots(cur().concat({id:newId(),type:'email'}));
+$('slots').onclick=e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const id=b.dataset.id,a=b.dataset.a,s=allSlots().find(x=>x.id===id);if(!s)return;
+  if(a==='tog')saveSlots(cur().map(x=>x.id===id?{id,type:x.type==='chat'?'email':'chat'}:x));
+  else if(a==='rm')saveSlots(cur().filter(x=>x.id!==id));
+  else if(a==='go'){if(act[id])return;const r={slot:id,type:s.type,start:Date.now()};act[id]=r;render();sync(api('/api/start','POST',r))}
+  else if(a==='dis'){if(!act[id])return;delete act[id];render();sync(api('/api/active/'+encodeURIComponent(id),'DELETE'))}
+  else if(a==='done'){
+    const r=act[id];if(!r)return;
+    const end=Date.now(),rec={id:'int_'+r.start+'_'+id,slot:id,type:r.type,start:r.start,end,secs:(end-r.start)/1000,day:dayKey(r.start)};
+    delete act[id];rows.unshift(rec);render();sync(api('/api/complete','POST',rec));
+  }
+};
+$('today').onclick=e=>{
+  const b=e.target.closest('button[data-a="del"]');if(!b)return;
+  rows=rows.filter(r=>r.id!==b.dataset.id);render();
+  sync(api('/api/interaction/'+encodeURIComponent(b.dataset.id),'DELETE'));
+};
+$('ss').onclick=()=>{
+  cfg.url=$('su').value.trim();const t=$('st').value.trim();if(t)cfg.token=t;
+  try{localStorage.setItem('aht_url',cfg.url);localStorage.setItem('aht_tok',cfg.token)}catch(e){}
+  load();
+};
+$('cfg').onclick=()=>showSetup();
+
+load();
+setInterval(()=>{if(!document.hidden&&!pending)load()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!pending)load()});
+</script>
+</body>
+</html>
