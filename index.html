@@ -89,7 +89,7 @@ a.lnk{color:var(--ac);cursor:pointer;text-decoration:underline}
 
 <script>
 // Optional: hard-code your Worker URL here so you only have to enter the token.
-const DEFAULT_API = "";
+const DEFAULT_API = "https://aht-tracker.geetsehgal.workers.dev";
 
 let cfg={url:DEFAULT_API,token:''},slots=null,act={},rows=[],ready=false;
 try{cfg.url=localStorage.getItem('aht_url')||DEFAULT_API;cfg.token=localStorage.getItem('aht_tok')||''}catch(e){}
